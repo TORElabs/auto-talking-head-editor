@@ -1,0 +1,74 @@
+name: Edit Talking-Head Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_link:
+        description: "Google Drive video share URL or file ID"
+        required: true
+        type: string
+      edit_style:
+        description: "Visual style preset"
+        required: true
+        type: choice
+        default: clean_creator
+        options:
+          - clean_creator
+          - bold_viral
+          - soft_story
+      callout_text:
+        description: "Text shown inside the callout card"
+        required: false
+        type: string
+        default: "Watch This Key Point"
+      highlight_keywords:
+        description: "Comma-separated keywords to highlight in captions"
+        required: false
+        type: string
+        default: ""
+      enable_pip:
+        description: "Include Picture-in-Picture (PiP) mini-window"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  render:
+    name: Render 9:16 Talking-Head Video
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install faster-whisper gdown pillow
+
+      - name: Render edited video
+        env:
+          DRIVE_LINK_OR_ID: ${{ inputs.drive_link }}
+          EDIT_STYLE: ${{ inputs.edit_style }}
+          CALLOUT_TEXT: ${{ inputs.callout_text }}
+          HIGHLIGHT_KEYWORDS: ${{ inputs.highlight_keywords }}
+          ENABLE_PIP: ${{ inputs.enable_pip }}
+        run: python scripts/render_video.py
+
+      - name: Upload edited video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: edited-talking-head-video
+          path: output/edited_video.mp4
+          retention-days: 14
